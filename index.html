@@ -114,6 +114,10 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .set{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--ln)}.set:first-child{border-top:0}
 .set select{width:auto;padding:9px 32px 9px 12px;font-size:14px;border-radius:10px}
 .pad{padding:12px 14px;border-top:1px solid var(--ln)}.pad.row{display:flex;gap:10px;margin:0}
+.tg{width:50px;height:30px;border-radius:15px;border:0;background:var(--ln);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tg.on{background:var(--pb)}.tg.on:after{transform:translateX(20px)}
+.steps{margin:10px 0 12px;padding-left:20px;color:var(--mu);line-height:1.55}.steps li{margin-bottom:8px}.steps b{color:var(--tx)}
 .note{display:flex;gap:10px;align-items:flex-start;color:var(--mu);font-size:13px;line-height:1.5;margin-top:12px;padding:0 4px}
 .note .ic{margin-top:2px}
 
@@ -273,7 +277,7 @@ function render(){
   $('#app').innerHTML=h}
 
 /* ---------- Forms ---------- */
-function modal(title,body,ok,label='Save',danger){$('#m').innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sh"><h3>${title}</h3><button class="ib" onclick="closeM()" aria-label="Close">${ic('close',20)}</button></div>${body}<div class="row"><button class="btn ghost" onclick="closeM()">Cancel</button><button class="btn ${danger?'dng':''}" id="ok">${label}</button></div></div>`;$('#m').classList.add('on');$('#ok').onclick=ok}
+function modal(title,body,ok,label='Save',danger,info){$('#m').innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sh"><h3>${title}</h3><button class="ib" onclick="closeM()" aria-label="Close">${ic('close',20)}</button></div>${body}<div class="row">${info?'':'<button class="btn ghost" onclick="closeM()">Cancel</button>'}<button class="btn ${danger?'dng':''}" id="ok">${label}</button></div></div>`;$('#m').classList.add('on');$('#ok').onclick=ok}
 const closeM=()=>$('#m').classList.remove('on');
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeM()});
 const ask=(title,msg,label,fn)=>modal(title,`<p class="msg">${msg}</p>`,async()=>{closeM();await fn()},label,true);
@@ -297,18 +301,32 @@ const canPush=()=>'Notification' in window&&'serviceWorker' in navigator;
 async function fcmToken(){const reg=await navigator.serviceWorker.ready;if(!firebase.apps.length)firebase.initializeApp(FB);
   const m=firebase.messaging();m.onMessage(p=>{const d=p.data||{};reg.showNotification(d.title||'CardPay',{body:d.body,icon:'icon-192.png'})});
   return m.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg})}
+const pushCfg=()=>!!(FB.projectId&&FB.apiKey&&VAPID_KEY);
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+const pushOn=()=>!!(LS('push')&&window.Notification&&Notification.permission=='granted');
+function pushSub(){
+  if(pushOn())return 'On for this device';
+  if(window.Notification&&Notification.permission=='denied')return 'Blocked. Allow notifications in your phone settings.';
+  if(isIOS&&!standalone())return 'Add CardPay to your Home Screen first.';
+  if(!pushCfg())return 'Needs a one-time Firebase setup.';
+  return 'Get a reminder before each due date.'}
+function togglePush(){
+  if(pushOn())return offNotif();
+  if(isIOS&&!standalone())return toast('Tap Share, then Add to Home Screen, and open CardPay from there');
+  if(!pushCfg())return setupSheet();
+  askNotif()}
+function setupSheet(){modal('Set up phone notifications',`<p class="msg">Phone notifications need a free Firebase project. You only do this once.</p><ol class="steps"><li>Create a Firebase project and register a <b>Web app</b>.</li><li>Paste its config into <b>FB</b> and the Web Push key into <b>VAPID_KEY</b> at the top of index.html, then upload it again.</li><li>Add the service account key as the script property <b>SA</b> in Apps Script, then deploy a new version.</li></ol><p class="msg">Full steps are in the README under Optional.</p>`,closeM,'Got it',false,true)}
 async function askNotif(){
-  if(!canPush())return toast('On iPhone, tap Share, then Add to Home Screen, and open CardPay from there');
-  const p=await Notification.requestPermission();if(p!='granted')return toast('Permission denied. Allow notifications in your phone settings.');
-  busy(1);try{const t=await fcmToken();await call('device',{device:t,on:1});LS('push',1);LS('ptok',t);toast('Phone notifications enabled');await call('test')}
+  if(!canPush())return toast('This browser does not support phone notifications');
+  const p=await Notification.requestPermission();if(p!='granted'){render();return toast('Permission denied. Allow notifications in your phone settings.')}
+  busy(1);try{const t=await fcmToken();await call('device',{device:t,on:1});LS('push',1);LS('ptok',t);
+    const r=await call('test');toast(r.sent?'Phone notifications enabled':'Enabled, but the test did not arrive. Check the Firebase key in your script.')}
   catch(e){toast('Could not enable: '+e.message)}busy(0);render()}
 async function offNotif(){busy(1);try{await call('device',{device:LS('ptok'),on:0})}catch(e){}LS('push',0);busy(0);render();toast('Phone notifications off')}
-async function testPush(){busy(1);try{const r=await call('test');toast(r.sent?'Test sent. Check your phone.':'No device registered. Turn on again.')}catch(e){toast(e.message)}busy(0)}
-async function refreshTok(){try{if(canPush()&&LS('push')&&Notification.permission=='granted'){const t=await fcmToken();if(t!=LS('ptok')){await call('device',{device:t,on:1});LS('ptok',t)}}}catch(e){}}
-const pushUI=()=>!FB.projectId?`<div class="note">${ic('bell',18)}<span>Reminders arrive by email every morning. Your Gmail app shows them as phone notifications.</span></div>`
- :window.Notification&&LS('push')&&Notification.permission=='granted'
- ?`<div class="grp" style="margin-top:12px"><div class="set"><span class="si g">${ic('bell',18)}</span><div class="grow"><b>Phone notifications</b><small>On for this device</small></div></div><div class="pad row"><button class="btn ghost" onclick="testPush()">Send test</button><button class="btn red" onclick="offNotif()">Turn off</button></div></div>`
- :`<div class="grp" style="margin-top:12px"><div class="set"><span class="si">${ic('bell',18)}</span><div class="grow"><b>Phone notifications</b><small>On iPhone, add CardPay to your Home Screen first.</small></div></div><div class="pad"><button class="btn full" onclick="askNotif()">Enable phone notifications</button></div></div>`;
+async function testPush(){busy(1);try{const r=await call('test');toast(r.sent?'Test sent. Check your phone.':'No device registered. Turn notifications off and on again.')}catch(e){toast(e.message)}busy(0)}
+async function refreshTok(){try{if(pushCfg()&&canPush()&&LS('push')&&Notification.permission=='granted'){const t=await fcmToken();if(t!=LS('ptok')){await call('device',{device:t,on:1});LS('ptok',t)}}}catch(e){}}
+const pushUI=()=>{const on=pushOn();return`<div class="grp" style="margin-top:12px"><div class="set"><span class="si ${on?'g':''}">${ic('bell',18)}</span><div class="grow"><b>Phone notifications</b><small>${pushSub()}</small></div><button class="tg ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="Phone notifications" onclick="togglePush()"></button></div>${on?`<div class="pad"><button class="btn ghost full" onclick="testPush()">Send test notification</button></div>`:''}</div>`};
 async function notify(){ /* in-app fallback only when push isn't set up */
   if(LS('push')||!window.Notification||Notification.permission!='granted')return;
   const rd=LS('rd')||3,key='sent'+iso(today()),sent=LS(key)||[],reg=await navigator.serviceWorker.ready;
