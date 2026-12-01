@@ -172,7 +172,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbyZGCRKATzfhx6rRjsO4_7wG9
 const FB={apiKey: "AIzaSyAmU6_ryM4x_Gog3ENHUQcGRMix-9fT_Ak",authDomain: "cardpay-dad56.firebaseapp.com",projectId: "cardpay-dad56",storageBucket: "cardpay-dad56.firebasestorage.app",messagingSenderId: "195534295858",appId: "1:195534295858:web:6b31cb0fa463679c707d2b"};
 const VAPID_KEY='BJTLX5cKCRRXq8K48JxiuoWB_rwcdcUPwhKWGDIRnmifnyTC-pbhPqxaG8NGINZMji8ucDT9jQZ_3gwVsPQKZS8';
 const COLORS=['#4338ca','#0e7490','#047857','#b45309','#be123c','#7e22ce','#334155'];
-let pass,user,cards=[],pays=[],spends=[],accts=[],tab='home',cardId=null,outdated=false,actF={k:'all',c:''};
+let pass,user,cards=[],pays=[],spends=[],accts=[],tab='home',cardId=null,outdated=false,actF={k:'all',c:'',q:''};
 const $=s=>document.querySelector(s);
 const LS=(k,v)=>v===undefined?JSON.parse(localStorage.getItem(k)||'null'):localStorage.setItem(k,JSON.stringify(v));
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -216,6 +216,7 @@ bank:'<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20
 arrowUp:'<path d="M12 19V5M6 11l6-6 6 6"/>',
 arrowDown:'<path d="M12 5v14M6 13l6 6 6-6"/>',
 chevL:'<path d="m15 5-7 7 7 7"/>',
+chart:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
 nfc:'<path d="M8 8.5a5 5 0 0 1 0 7M11.5 6a8.5 8.5 0 0 1 0 12M15 3.5a12 12 0 0 1 0 17"/>'};
 const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const CHIP='<svg class="chip" width="36" height="28" viewBox="0 0 36 28" aria-hidden="true"><rect width="36" height="28" rx="6" fill="#f3d58a"/><path d="M0 10h36M0 18h36M13 0v28M23 0v28" stroke="#a9832f" stroke-width="1.2" fill="none" opacity=".7"/></svg>';
@@ -303,11 +304,11 @@ function cardsView(){
 function entryRow(e){const s=e.t=='s',ac=acName(e);
   const sub2=s?(e.note&&e.cat?e.cat:''):[ac?'From '+ac:'',e.method,e.note].filter(Boolean).join(', ');
   return`<div class="item tap" onclick="editEntry('${e.t}','${e.id}')"><span class="ei ${s?'sp':'pm'}">${ic(s?'arrowUp':'arrowDown',18)}</span><div class="grow"><b>${esc(s?(e.note||e.cat||'Spend'):'Payment')}</b><small>${esc(cname(e.card))}, ${fd(new Date(e.date+'T00:00'))}</small>${sub2?`<small>${esc(sub2)}</small>`:''}</div><span class="amt ${s?'':'gr'}">${money(e.amount)}</span><button class="ib d" onclick="event.stopPropagation();${s?'delSpend':'delPay'}('${e.id}')" aria-label="Delete">${ic('trash',18)}</button></div>`}
-function entries(f){let l=[];if(f.k!='p')spends.forEach(s=>l.push({t:'s',...s}));if(f.k!='s')pays.forEach(p=>l.push({t:'p',...p}));if(f.c)l=l.filter(e=>e.card===f.c);return l.sort((a,b)=>b.date.localeCompare(a.date))}
+function entries(f){let l=[];if(f.k!='p')spends.forEach(s=>l.push({t:'s',...s}));if(f.k!='s')pays.forEach(p=>l.push({t:'p',...p}));if(f.c)l=l.filter(e=>e.card===f.c);if(f.q){const q=f.q.toLowerCase();l=l.filter(e=>[e.note,e.cat,cname(e.card),acName(e),e.method,e.amount,e.date].join(' ').toLowerCase().includes(q))}return l.sort((a,b)=>b.date.localeCompare(a.date))}
 function actView(){
   const f=actF,l=entries(f);
   let h=`<div class="chips">${[['all','All'],['s','Spends'],['p','Payments']].map(([k,t])=>`<button class="fc ${f.k==k?'on':''}" onclick="actF.k='${k}';render()">${t}</button>`).join('')}</div>`;
-  if(cards.length>1)h+=`<select class="fsel" aria-label="Filter by card" onchange="actF.c=this.value;render()"><option value="">All cards</option>${cards.map(c=>`<option value="${c.id}" ${f.c==c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
+  h+=`<input class="fsel" style="margin-bottom:10px" type="search" aria-label="Search" placeholder="Search note, category, account, amount" value="${esc(f.q||'')}" onchange="actF.q=this.value;render()">`;if(cards.length>1)h+=`<select class="fsel" aria-label="Filter by card" onchange="actF.c=this.value;render()"><option value="">All cards</option>${cards.map(c=>`<option value="${c.id}" ${f.c==c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
   if(!l.length)h+=empty('receipt','Nothing here yet',cards.length?'Add a spend or record a payment to see it here.':'Add a card first, then record your spends and payments.',cards.length?'':`<button class="btn" onclick="go('cards')">Go to cards</button>`);
   else{const g={};l.forEach(e=>{const k=e.date.slice(0,7);(g[k]=g[k]||[]).push(e)});
     h+=Object.entries(g).map(([k,a])=>{const sp=a.filter(e=>e.t=='s').reduce((x,e)=>x+e.amount,0),pd=a.filter(e=>e.t=='p').reduce((x,e)=>x+e.amount,0);
@@ -331,20 +332,20 @@ function moreView(t){
   <h2>Payment accounts</h2>
   <div class="grp">${accts.length?accts.map(a=>`<div class="set"><span class="si">${ic('bank',18)}</span><div class="grow"><b>${esc(a.name)}</b><small>${money(pays.filter(p=>p.acct==a.id).reduce((x,p)=>x+p.amount,0))} paid from here</small></div><button class="ib" onclick="acctForm('${a.id}')" aria-label="Rename">${ic('edit',18)}</button><button class="ib d" onclick="delAcct('${a.id}')" aria-label="Delete">${ic('trash',18)}</button></div>`).join(''):`<div class="set"><div class="grow"><small style="color:var(--mu)">Add the bank accounts you pay your card bills from.</small></div></div>`}
   <div class="pad"><button class="btn ghost full" onclick="acctForm()">${ic('plus',18)}Add account</button></div></div>
-  <h2>Export for your accountant</h2>
-  <div class="grp"><div class="set"><span class="si">${ic('calendar',18)}</span><div class="grow"><b>Year</b></div><select id="yr" aria-label="Year">${yrs.map(v=>`<option>${v}</option>`).join('')}</select></div>
-  <div class="pad row"><button class="btn" onclick="exXlsx()">${ic('table',18)}Excel</button><button class="btn" onclick="exPdf()">${ic('file',18)}PDF</button></div></div>
+  <h2>Backup</h2>
+  <div class="grp"><div class="pad row"><button class="btn ghost" onclick="backup()">Download backup</button><label class="btn ghost" style="margin:0;cursor:pointer">Restore<input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label></div></div>
+  <p class="hint" style="padding:0 4px">Exports and yearly or monthly reports are in the Reports tab.</p>
   <h2>Account</h2>
   <div class="grp"><div class="set"><span class="si">${ic('user',18)}</span><div class="grow"><b>${esc(user?.name)}</b><small>${esc(user?.email)}</small></div><button class="btn sm ghost" onclick="signOut()">${ic('logout',16)}Sign out</button></div></div>`}
 function render(){
   const t=today(),st=cards.filter(c=>!c.closed).map(c=>({c,...status(c)})).sort((a,b)=>a.paid-b.paid||a.days-b.days),ym=iso(t).slice(0,7);
   $('#app').className='';
   const c0=cards.find(c=>c.id==cardId);if(!c0)cardId=null;
-  const T={home:'Home',cards:'Cards',act:'Activity',more:'Settings'};
+  const T={home:'Home',cards:'Cards',act:'Activity',rep:'Reports',more:'Settings'};
   let h=`<header class="top"><div><div class="sub">${t.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</div><h1>${tab=='cards'&&c0?esc(c0.name):T[tab]}</h1></div><span class="mark">${ic('card',22)}</span></header>`;
   if(outdated)h+=`<div class="warn">${ic('alert',18)}<span>Your Apps Script is out of date, so new spends and accounts are not being saved. Paste the new Code.gs and deploy a new version.</span></div>`;
-  h+=tab=='home'?homeView(st,ym):tab=='cards'?(c0?cardDetail(c0):cardsView()):tab=='act'?actView():moreView(t);
-  h+=`<nav>${[['home','home','Home'],['cards','card','Cards'],['act','receipt','Activity'],['more','settings','Settings']].map(([k,i,l])=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"${tab==k?' aria-current="page"':''}><span class="p">${ic(i,22)}</span>${l}</button>`).join('')}</nav>`;
+  h+=tab=='home'?homeView(st,ym):tab=='cards'?(c0?cardDetail(c0):cardsView()):tab=='act'?actView():tab=='rep'?repView():moreView(t);
+  h+=`<nav>${[['home','home','Home'],['cards','card','Cards'],['act','receipt','Activity'],['rep','chart','Reports'],['more','settings','Settings']].map(([k,i,l])=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"${tab==k?' aria-current="page"':''}><span class="p">${ic(i,22)}</span>${l}</button>`).join('')}</nav>`;
   $('#app').innerHTML=h}
 function openCard(id){tab='cards';cardId=id;render();scrollTo(0,0)}
 function editEntry(t,id){t=='s'?spendForm(null,id):payForm(null,id)}
@@ -436,24 +437,54 @@ async function notify(){ /* in-app fallback only when push isn't set up */
   cards.forEach(c=>{const s=status(c);if(!s.paid&&s.days<=rd&&!sent.includes(c.id)){reg.showNotification(c.name+' payment '+(s.days?'due in '+s.days+' day(s)':'due today'),{body:'Due '+fd(s.nd),icon:'icon-192.png',tag:c.id});sent.push(c.id)}});LS(key,sent)}
 
 /* ---------- Exports ---------- */
-const yrData=()=>{const y=$('#yr').value;
-  const P=pays.filter(p=>p.date.startsWith(y)).sort((a,b)=>a.date.localeCompare(b.date)),S=spends.filter(p=>p.date.startsWith(y)).sort((a,b)=>a.date.localeCompare(b.date));
-  const tp={},ts={};P.forEach(p=>tp[cname(p.card)]=(tp[cname(p.card)]||0)+p.amount);S.forEach(p=>ts[cname(p.card)]=(ts[cname(p.card)]||0)+p.amount);
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],pad2=n=>String(n).padStart(2,'0');
+let rp={y:String(new Date().getFullYear()),m:''};
+const dl=(name,txt,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
+const sumA=a=>a.reduce((x,e)=>x+(+e.amount||0),0);
+const yrData=()=>{const k=rp.m?rp.y+'-'+rp.m:rp.y,y=(rp.m?MN[+rp.m-1]+' ':'')+rp.y,srt=(a,b)=>a.date.localeCompare(b.date);
+  const P=pays.filter(p=>p.date.startsWith(k)).sort(srt),S=spends.filter(p=>p.date.startsWith(k)).sort(srt);
+  const grp=(a,f)=>{const o={};a.forEach(x=>{const n=f(x);o[n]=(o[n]||0)+x.amount});return o};
+  const tp=grp(P,p=>cname(p.card)),ts=grp(S,p=>cname(p.card));
   const names=[...new Set([...cards.map(c=>c.name),...Object.keys(tp),...Object.keys(ts)])];
-  const sum=names.map(k=>{const c=cards.find(x=>x.name==k);return{k,sp:ts[k]||0,pd:tp[k]||0,out:c?owed(c):null}});
-  return{y,P,S,sum}};
-function exXlsx(){const{y,P,S,sum}=yrData(),wb=XLSX.utils.book_new();
+  const sum=names.map(n=>{const c=cards.find(x=>x.name==n);return{k:n,sp:ts[n]||0,pd:tp[n]||0,out:c?owed(c):null}});
+  const mon=MN.map((n,i)=>{const m=rp.y+'-'+pad2(i+1);return{k:n,sp:sumA(spends.filter(x=>x.date.startsWith(m))),pd:sumA(pays.filter(x=>x.date.startsWith(m)))}});
+  return{y,P,S,sum,mon,cat:grp(S,s=>s.cat||'Other'),acc:grp(P,p=>acName(p)||'Not specified')}};
+function repView(){const D=yrData(),sp=sumA(D.S),pd=sumA(D.P),out=cards.reduce((a,c)=>a+Math.max(0,owed(c)),0),mx=Math.max(1,...D.mon.map(r=>Math.max(r.sp,r.pd)));
+  const yrs=[...new Set([new Date().getFullYear(),...pays.map(p=>+p.date.slice(0,4)),...spends.map(p=>+p.date.slice(0,4))])].sort().reverse();
+  const bar=(v,m,c)=>`<div class="bar" style="background:var(--ln);margin-top:3px"><i style="width:${(v/m*100).toFixed(0)}%;background:${c}"></i></div>`;
+  const bars=o=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),m=Math.max(1,...e.map(x=>x[1])),t=sumA(e.map(x=>({amount:x[1]})))||1;
+    return e.length?e.map(([k,v])=>`<div class="set"><div class="grow"><b>${esc(k)}</b>${bar(v,m,'var(--pb)')}</div><div style="text-align:right"><span class="amt">${moneyS(v)}</span><small style="display:block;color:var(--mu);font-size:12px">${(v/t*100).toFixed(0)}%</small></div></div>`).join(''):`<div class="set"><small style="color:var(--mu)">No data for this period.</small></div>`};
+  return`<div class="row" style="margin:0 0 4px"><select aria-label="Year" onchange="rp.y=this.value;render()">${yrs.map(v=>`<option ${rp.y==v?'selected':''}>${v}</option>`).join('')}</select><select aria-label="Month" onchange="rp.m=this.value;render()"><option value="">Whole year</option>${MN.map((n,i)=>`<option value="${pad2(i+1)}" ${rp.m==pad2(i+1)?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="stats"><div class="stat"><span class="si">${ic('arrowUp',18)}</span><div><small>Spent, ${D.y}</small><b>${moneyS(sp)}</b></div></div><div class="stat"><span class="si g">${ic('arrowDown',18)}</span><div><small>Paid, ${D.y}</small><b>${moneyS(pd)}</b></div></div><div class="stat"><span class="si">${ic('chart',18)}</span><div><small>Net change</small><b>${sp-pd>0?'+':''}${moneyS(sp-pd)}</b></div></div><div class="stat"><span class="si">${ic('dollar',18)}</span><div><small>Outstanding now</small><b>${moneyS(out)}</b></div></div></div>
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="exXlsx()">${ic('table',18)}Excel</button><button class="btn" onclick="exPdf()">${ic('file',18)}PDF</button><button class="btn ghost" onclick="exCsv()">CSV</button></div>
+  <h2>Month by month, ${rp.y}</h2><div class="grp">${D.mon.map((r,i)=>`<div class="set tap" style="${r.sp||r.pd?'':'opacity:.45'}" onclick="rp.m='${pad2(i+1)}';render()"><b style="width:34px">${r.k}</b><div class="grow">${bar(r.sp,mx,'var(--pb)')}${bar(r.pd,mx,'var(--ok)')}</div><div style="text-align:right;min-width:92px"><small style="display:block;color:var(--mu)">Spent ${moneyS(r.sp)}</small><small style="display:block;color:var(--ok)">Paid ${moneyS(r.pd)}</small></div></div>`).join('')}</div>
+  <h2>By card</h2><div class="grp">${D.sum.map(r=>`<div class="set"><div class="grow"><b>${esc(r.k)}</b><small>Spent ${moneyS(r.sp)}, paid ${moneyS(r.pd)}</small></div><div style="text-align:right"><small style="display:block;color:var(--mu);font-size:12px">Outstanding</small><span class="amt">${r.out==null?'-':owedTxt(r.out)}</span></div></div>`).join('')||'<div class="set"><small>No cards yet.</small></div>'}</div>
+  <h2>Spend by category</h2><div class="grp">${bars(D.cat)}</div>
+  <h2>Paid from account</h2><div class="grp">${bars(D.acc)}</div>`}
+function exCsv(){const{y,P,S}=yrData(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',r=[['Type','Date','Card','Amount','Category / Paid from','Paid how','Note'],...S.map(x=>['Spend',x.date,cname(x.card),x.amount,x.cat,'',x.note]),...P.map(x=>['Payment',x.date,cname(x.card),x.amount,acName(x),x.method||'',x.note])];
+  dl(`CardPay_${y.replace(' ','_')}.csv`,'\ufeff'+r.map(a=>a.map(q).join(',')).join('\n'),'text/csv')}
+const backup=()=>dl('CardPay_backup_'+iso(today())+'.json',JSON.stringify({cards,pays,spends,accts}),'application/json');
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.cards)||!Array.isArray(d.pays))throw 0;
+  ask('Restore this backup?','This replaces all current data with the backup ('+d.cards.length+' cards, '+d.pays.length+' payments, '+(d.spends||[]).length+' spends).','Restore',async()=>{cards=d.cards;pays=d.pays;spends=d.spends||[];accts=d.accts||[];render();await save()})}catch(e){toast('That is not a valid CardPay backup')}};r.readAsText(f)}
+function exXlsx(){const D=yrData(),{y,P,S,sum}=D,wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(P.map(p=>({Date:p.date,Card:cname(p.card),Amount:p.amount,Currency:cur(),'Paid from':acName(p),'Paid how':p.method||'',Note:p.note}))),'Payments '+y);
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.map(p=>({Date:p.date,Card:cname(p.card),Amount:p.amount,Currency:cur(),Category:p.cat,Note:p.note}))),'Spends '+y);
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sum.map(r=>({Card:r.k,['Spent in '+y]:r.sp,['Paid in '+y]:r.pd,'Outstanding now':r.out}))),'Summary');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cards.map(c=>({Card:c.name,'Last 4':c.last4,'Due day':c.due||'',Limit:c.limit,'Opening balance':c.opening||0,Status:c.closed?'Closed':'Active'}))),'Cards');
-  XLSX.writeFile(wb,`CardPay_${y}.xlsx`)}
-function exPdf(){const{y,P,S,sum}=yrData(),doc=new jspdf.jsPDF(),n=v=>cur()+' '+(+v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),hs={fillColor:[79,70,229]};
+  const kv=(o,a,b)=>Object.entries(o).map(([k,v])=>({[a]:k,[b]:v}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.mon.map(r=>({Month:r.k+' '+rp.y,Spent:r.sp,Paid:r.pd,Net:r.sp-r.pd}))),'Monthly '+rp.y);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(kv(D.cat,'Category','Spent')),'Categories');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(kv(D.acc,'Paid from','Amount')),'Accounts');
+  XLSX.writeFile(wb,`CardPay_${y.replace(' ','_')}.xlsx`)}
+function exPdf(){const D=yrData(),{y,P,S,sum}=D,doc=new jspdf.jsPDF(),n=v=>cur()+' '+(+v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),hs={fillColor:[79,70,229]};
   doc.setFontSize(18);doc.text('Credit Card Report - '+y,14,18);doc.setFontSize(10);doc.setTextColor(110);doc.text(`${user?.name||''} - ${user?.email||''} - Generated ${fd(new Date())}`,14,25);
   const tot=k=>sum.reduce((a,r)=>a+(r[k]||0),0);
   doc.autoTable({startY:32,head:[['Card','Spent','Paid','Outstanding now']],body:sum.map(r=>[r.k,n(r.sp),n(r.pd),r.out==null?'-':n(r.out)]).concat([['TOTAL',n(tot('sp')),n(tot('pd')),n(tot('out'))]]),headStyles:hs,didParseCell:d=>{if(d.row.index==sum.length)d.cell.styles.fontStyle='bold'}});
+  doc.autoTable({startY:doc.lastAutoTable.finalY+10,head:[['Month '+rp.y,'Spent','Paid','Net']],body:D.mon.filter(r=>r.sp||r.pd).map(r=>[r.k,n(r.sp),n(r.pd),n(r.sp-r.pd)]),headStyles:hs});
+  doc.autoTable({startY:doc.lastAutoTable.finalY+10,head:[['Category','Spent']],body:Object.entries(D.cat).map(([k,v])=>[k,n(v)]),headStyles:hs});
+  doc.autoTable({startY:doc.lastAutoTable.finalY+10,head:[['Paid from account','Amount']],body:Object.entries(D.acc).map(([k,v])=>[k,n(v)]),headStyles:hs});
   doc.autoTable({startY:doc.lastAutoTable.finalY+10,head:[['Payment date','Card','Amount','Paid from','Paid how','Note']],body:P.map(p=>[p.date,cname(p.card),n(p.amount),acName(p),p.method||'',p.note]),headStyles:hs});
   doc.autoTable({startY:doc.lastAutoTable.finalY+10,head:[['Spend date','Card','Amount','Category','Note']],body:S.map(p=>[p.date,cname(p.card),n(p.amount),p.cat,p.note]),headStyles:hs});
-  doc.save(`CardPay_${y}.pdf`)}
+  doc.save(`CardPay_${y.replace(' ','_')}.pdf`)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?cfg='+encodeURIComponent(JSON.stringify(FB)));
 </script></body></html>
