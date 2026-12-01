@@ -1,4 +1,4 @@
-const C='cardpay-v3';
+const C='cardpay-v4';
 try{
   const cfg=JSON.parse(new URL(self.location.href).searchParams.get('cfg')||'null');
   if(cfg&&cfg.projectId){
