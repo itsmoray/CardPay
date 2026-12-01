@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CardPay</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f2f3f8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0c19" media="(prefers-color-scheme: dark)"><meta name="color-scheme" content="light dark">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,8 +16,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0b0c19;--card:#15162b;--tx:#eef0ff;--mu:#9a9dc4;--ln:#25274a;--pr:#a9a5ff;--pb:#5f57ee;--soft:#22234a;
 --ok:#4fd8a4;--okb:#12352b;--wa:#f5b755;--wab:#3a2c10;--er:#ff8a9b;--erb:#3d1520}}
 html{background:var(--bg)}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
-body:has(.lgmode)::before{background:#5048e8}
+html:has(.lgmode){background:linear-gradient(#5048e8 50%,var(--card) 50%)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{font-family:'DM Sans',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4;background:var(--bg);color:var(--tx);min-height:100vh}
 button,input,select{font-family:inherit}
