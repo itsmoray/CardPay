@@ -1,0 +1,173 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CardPay</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#4f46e5">
+<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--tx:#14162b;--mu:#6b7090;--pr:#4f46e5;--ln:#e6e8f2;--ok:#059669;--wa:#d97706;--er:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1020;--card:#181b33;--tx:#eef0ff;--mu:#9aa0c8;--ln:#262a4d;--pr:#818cf8}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;padding:env(safe-area-inset-top) 0 0}
+#app{max-width:560px;margin:auto;padding:16px 16px 110px}
+h1{font-size:24px}h2{font-size:15px;margin:22px 0 10px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 16px}.sub{color:var(--mu);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:18px;padding:16px}.tile.b{background:linear-gradient(135deg,#0891b2,#059669)}
+.tile b{font-size:24px;display:block;margin-top:4px}.tile span{font-size:13px;opacity:.85}
+.item{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.dot{width:12px;height:40px;border-radius:6px;flex:none}.grow{flex:1;min-width:0}.grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow small{color:var(--mu)}
+.badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;display:inline-block;margin-top:4px}
+.ok{background:#d1fae5;color:#065f46}.wa{background:#fef3c7;color:#92400e}.er{background:#fee2e2;color:#991b1b}.ne{background:var(--ln);color:var(--mu)}
+.btn{background:var(--pr);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer}
+.btn.sm{padding:8px 12px;font-size:13px}.btn.ghost{background:var(--ln);color:var(--tx)}.btn.red{background:#fee2e2;color:#991b1b}.btn.full{width:100%}
+.cc{border-radius:18px;padding:18px;color:#fff;margin-bottom:10px;position:relative;overflow:hidden}
+.cc:after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.15)}
+.cc .n{font-size:13px;opacity:.85;letter-spacing:.2em;margin-top:22px}.cc .r{display:flex;gap:8px;margin-top:14px;position:relative;z-index:2;flex-wrap:wrap}
+.cc .r button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:10px;padding:7px 11px;font-size:13px;text-decoration:none;cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav button{background:0;border:0;color:var(--mu);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 14px;cursor:pointer}nav button i{font-style:normal;font-size:21px}nav .on{color:var(--pr);font-weight:700}
+.fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;font-size:28px;box-shadow:0 8px 20px rgba(79,70,229,.4);padding:0}
+#m{position:fixed;inset:0;background:rgba(10,12,30,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}#m.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet h3{margin-bottom:12px}label{font-size:13px;color:var(--mu);display:block;margin:10px 0 4px}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:16px}input[type=color]{height:46px;padding:4px}
+.row{display:flex;gap:10px;margin-top:16px}.row>*{flex:1}
+.login{text-align:center;padding:12vh 10px}.logo{width:84px;height:84px;border-radius:24px;background:linear-gradient(135deg,#4f46e5,#7c3aed);margin:0 auto 18px;display:grid;place-items:center;font-size:42px}
+.login p{color:var(--mu);margin:10px 0 26px;line-height:1.5}
+#load,#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:20}
+#load{top:14px;background:var(--pr);color:#fff;padding:7px 16px;border-radius:99px;font-size:13px;display:none}
+#toast{bottom:100px;background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90%}
+.empty{text-align:center;color:var(--mu);padding:30px 10px}
+</style></head><body>
+<div id="app"></div><div id="m" onclick="if(event.target.id=='m')closeM()"></div><div id="load">Syncing…</div><div id="toast"></div>
+<script>
+/* ====== SETUP: paste these two values (see README.md) ====== */
+const CLIENT_ID='YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
+const API_URL='PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL';
+/* Firebase (for phone push notifications): Project settings → Your apps → Web app config */
+const FB={apiKey:'',authDomain:'',projectId:'',messagingSenderId:'',appId:''};
+const VAPID_KEY='PASTE_FIREBASE_WEB_PUSH_PUBLIC_KEY';
+const COLORS=['#4f46e5','#0891b2','#059669','#d97706','#dc2626','#7c3aed','#334155'];
+let idToken,user,wait,cards=[],pays=[],tab='home';
+const $=s=>document.querySelector(s);
+const LS=(k,v)=>v===undefined?JSON.parse(localStorage.getItem(k)||'null'):localStorage.setItem(k,JSON.stringify(v));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cur=()=>LS('cur')||'INR';
+const money=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:cur()}).format(+n||0);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const fd=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3500)};
+const busy=v=>$('#load').style.display=v?'block':'none';
+
+/* ---------- Google sign-in + Apps Script backend ---------- */
+const jwt=t=>JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));
+window.onload=()=>{ if(!window.google){setTimeout(window.onload,400);return}
+  google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:r=>{idToken=r.credential;if(wait){wait();wait=null}else boot()}});
+  loginView(); if(LS('signed'))google.accounts.id.prompt(); };
+function loginView(){$('#app').innerHTML=`<div class=login><div class=logo>💳</div><h1>CardPay</h1><p>Never miss a credit card due date.<br>Reminders by email and notification.</p><div id=gbtn style="display:flex;justify-content:center"></div></div>`;
+  if(window.google)google.accounts.id.renderButton($('#gbtn'),{theme:'filled_blue',size:'large',shape:'pill'})}
+const ensure=()=>idToken&&jwt(idToken).exp*1000>Date.now()+60000?Promise.resolve():new Promise((res,rej)=>{wait=res;google.accounts.id.prompt();
+  setTimeout(()=>{if(wait){wait=null;loginView();rej(new Error('Session expired, please sign in again'))}},10000)});
+async function call(action,extra={}){await ensure();
+  const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({token:idToken,action,...extra})});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function boot(){busy(1);try{user=jwt(idToken);LS('signed',1);const d=await call('load');cards=d.cards;pays=d.pays;
+  if(d.settings.rd)LS('rd',d.settings.rd);if(d.settings.cur)LS('cur',d.settings.cur);if(d.settings.email!==undefined)LS('em',+d.settings.email);
+  render();notify();refreshTok()}catch(e){toast('Error: '+e.message);loginView()}busy(0)}
+async function save(){busy(1);try{await call('save',{cards,pays,settings:{rd:LS('rd')||3,cur:cur(),email:LS('em')===0?0:1}})}catch(e){toast('Save failed: '+e.message)}busy(0)}
+function signOut(){google.accounts.id.disableAutoSelect();LS('signed',0);idToken=null;cards=[];pays=[];loginView()}
+
+/* ---------- Due-date logic ---------- */
+const mk=(y,m,day)=>new Date(y,m,Math.min(day,new Date(y,m+1,0).getDate()));
+function status(c){const t=today();let nd=mk(t.getFullYear(),t.getMonth(),c.due);if(nd<t)nd=mk(t.getFullYear(),t.getMonth()+1,c.due);
+  const prev=mk(nd.getFullYear(),nd.getMonth()-1,c.due);
+  const paid=pays.some(p=>p.card===c.id&&new Date(p.date+'T00:00')>prev);
+  return{nd,days:Math.round((nd-t)/864e5),paid}}
+const when=s=>s.paid?'Paid ✓':s.days==0?'Due today':s.days==1?'Due tomorrow':`In ${s.days} days`;
+const cls=s=>s.paid?'ok':s.days<=3?'er':s.days<=7?'wa':'ne';
+
+/* ---------- Views ---------- */
+function render(){
+  const t=today(),st=cards.map(c=>({c,...status(c)})).sort((a,b)=>a.paid-b.paid||a.days-b.days),ym=iso(t).slice(0,7);
+  let h=`<div class=top><div><h1>${{home:'Dashboard',cards:'My Cards',pays:'Payments',more:'Settings & Export'}[tab]}</h1><div class=sub>${esc(user?.given_name?'Hi '+user.given_name:'')}</div></div></div>`;
+  if(tab=='home'){
+    const soon=st.filter(x=>!x.paid&&x.days<=7).length,paid=pays.filter(p=>p.date.startsWith(ym)).reduce((a,p)=>a+p.amount,0);
+    h+=`<div class=tiles><div class=tile><span>Due in 7 days</span><b>${soon}</b></div><div class="tile b"><span>Paid this month</span><b>${money(paid)}</b></div></div><h2>Upcoming</h2>`;
+    h+=st.length?st.map(x=>`<div class=item><div class=dot style="background:${x.c.color}"></div><div class=grow><b>${esc(x.c.name)} •••• ${esc(x.c.last4)}</b><small>${fd(x.nd)}</small><br><span class="badge ${cls(x)}">${when(x)}</span></div>${x.paid?'':`<button class="btn sm" onclick="payForm('${x.c.id}')">Mark paid</button>`}</div>`).join(''):`<div class=empty>No cards yet.<br>Add your first card to start tracking.</div>`;
+    if(!st.length)h+=`<button class="btn full" onclick="cardForm()">+ Add card</button>`;
+  }
+  if(tab=='cards'){h+=cards.map(c=>{const s=status(c);return`<div class=cc style="background:linear-gradient(135deg,${c.color},#111827)"><b style="font-size:18px">${esc(c.name)}</b><div class=n>•••• •••• •••• ${esc(c.last4)}</div><div style="margin-top:6px;font-size:13px;opacity:.9">Due day ${c.due} each month${c.limit?' · Limit '+money(c.limit):''}</div><div class=r><button onclick="cardForm('${c.id}')">Edit</button><button onclick="window.open(calUrl('${c.id}'),'_blank')">📅 Calendar reminder</button><button onclick="delCard('${c.id}')">Delete</button></div></div>`}).join('')||`<div class=empty>No cards yet.</div>`;h+=`<button class="btn fab" onclick="cardForm()">+</button>`}
+  if(tab=='pays'){const nm=id=>cards.find(c=>c.id==id)?.name||'Deleted card';
+    h+=[...pays].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class=item><div class=grow><b>${esc(nm(p.card))}</b><small>${fd(new Date(p.date+'T00:00'))}${p.note?' · '+esc(p.note):''}</small></div><b>${money(p.amount)}</b><button class="btn sm red" onclick="delPay('${p.id}')">✕</button></div>`).join('')||`<div class=empty>No payments logged yet.</div>`;
+    if(cards.length)h+=`<button class="btn fab" onclick="payForm()">+</button>`}
+  if(tab=='more'){const y=t.getFullYear(),yrs=[...new Set([y,...pays.map(p=>+p.date.slice(0,4))])].sort().reverse();
+    h+=`<div class=item style="display:block"><label>Remind me before due date</label><select onchange="LS('rd',+this.value);save()">${[1,2,3,5,7].map(n=>`<option ${(LS('rd')||3)==n?'selected':''} value=${n}>${n} day${n>1?'s':''} before</option>`).join('')}</select>
+    <label>Daily email reminder (8 AM)</label><select onchange="LS('em',+this.value);save()"><option value=1 ${LS('em')===0?'':'selected'}>On</option><option value=0 ${LS('em')===0?'selected':''}>Off</option></select><label>Currency</label><select onchange="LS('cur',this.value);render();save()">${['USD','INR','EUR','GBP','AED','CAD','AUD','SGD','LKR','PKR','BDT'].map(c=>`<option ${cur()==c?'selected':''}>${c}</option>`).join('')}</select>
+    ${pushUI()}
+    <p class=sub style="margin-top:10px">Reminders are sent every day at 8 AM by email and phone notification, even when the app is closed.</p></div>
+    <h2>Export for accountant</h2><div class=item style="display:block"><label>Year</label><select id=yr>${yrs.map(v=>`<option>${v}</option>`).join('')}</select>
+    <div class=row><button class="btn" onclick="exXlsx()">📊 Excel</button><button class="btn" onclick="exPdf()">📄 PDF</button></div></div>
+    <h2>Account</h2><div class=item><div class=grow><b>${esc(user?.name)}</b><small>${esc(user?.email)}</small></div><button class="btn sm ghost" onclick="signOut()">Sign out</button></div>`}
+  h+=`<nav>${[['home','🏠','Home'],['cards','💳','Cards'],['pays','🧾','Payments'],['more','⚙️','More']].map(([k,i,l])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()"><i>${i}</i>${l}</button>`).join('')}</nav>`;
+  $('#app').innerHTML=h}
+
+/* ---------- Forms ---------- */
+function modal(title,body,ok){$('#m').innerHTML=`<div class=sheet><h3>${title}</h3>${body}<div class=row><button class="btn ghost" onclick="closeM()">Cancel</button><button class=btn id=ok>Save</button></div></div>`;$('#m').classList.add('on');$('#ok').onclick=ok}
+const closeM=()=>$('#m').classList.remove('on');
+function cardForm(id){const c=cards.find(x=>x.id==id)||{name:'',last4:'',due:'',limit:'',color:COLORS[cards.length%7]};
+  modal(id?'Edit card':'Add card',`<label>Card name</label><input id=fn value="${esc(c.name)}" placeholder="e.g. HDFC Regalia"><label>Last 4 digits</label><input id=fl value="${esc(c.last4)}" maxlength=4 inputmode=numeric><label>Payment due day of month (1-31)</label><input id=fd type=number min=1 max=31 value="${c.due}"><label>Credit limit (optional)</label><input id=fm type=number value="${c.limit}"><label>Colour</label><input id=fc type=color value="${c.color}">`,async()=>{
+    const o={id:c.id||uid(),name:$('#fn').value.trim(),last4:$('#fl').value.trim(),due:+$('#fd').value,limit:$('#fm').value,color:$('#fc').value};
+    if(!o.name||!(o.due>=1&&o.due<=31))return toast('Enter a name and a due day (1-31)');
+    id?cards=cards.map(x=>x.id==id?o:x):cards.push(o);closeM();render();await save();notify()})}
+function payForm(cid){modal('Log payment',`<label>Card</label><select id=pc>${cards.map(c=>`<option value=${c.id} ${c.id==cid?'selected':''}>${esc(c.name)} ••${esc(c.last4)}</option>`).join('')}</select><label>Date paid</label><input id=pd type=date value="${iso(today())}"><label>Amount</label><input id=pa type=number step=0.01 inputmode=decimal><label>Note (optional)</label><input id=pn>`,async()=>{
+    const a=+$('#pa').value;if(!(a>0))return toast('Enter the amount');
+    pays.push({id:uid(),card:$('#pc').value,date:$('#pd').value,amount:a,note:$('#pn').value});closeM();render();await save()})}
+async function delCard(id){if(!confirm('Delete this card? Its payment history stays in your records.'))return;cards=cards.filter(c=>c.id!=id);render();await save()}
+async function delPay(id){if(!confirm('Delete this payment?'))return;pays=pays.filter(p=>p.id!=id);render();await save()}
+function calUrl(id){const c=cards.find(x=>x.id==id),d=status(c).nd,n=new Date(d);n.setDate(n.getDate()+1);const f=x=>iso(x).replace(/-/g,'');
+  return`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Pay '+c.name+' credit card')}&dates=${f(d)}/${f(n)}&recur=${encodeURIComponent('RRULE:FREQ=MONTHLY;BYMONTHDAY='+c.due)}&details=${encodeURIComponent('Credit card payment due')}`}
+
+/* ---------- Phone push notifications (Firebase Cloud Messaging) ---------- */
+const canPush=()=>'Notification' in window&&'serviceWorker' in navigator;
+async function fcmToken(){const reg=await navigator.serviceWorker.ready;if(!firebase.apps.length)firebase.initializeApp(FB);
+  const m=firebase.messaging();m.onMessage(p=>{const d=p.data||{};reg.showNotification(d.title||'CardPay',{body:d.body,icon:'icon-192.png'})});
+  return m.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg})}
+async function askNotif(){
+  if(!canPush())return toast('On iPhone: Share → Add to Home Screen, then open CardPay from there');
+  const p=await Notification.requestPermission();if(p!='granted')return toast('Permission denied. Allow notifications in your phone settings.');
+  busy(1);try{const t=await fcmToken();await call('device',{device:t,on:1});LS('push',1);LS('ptok',t);toast('Phone notifications enabled ✓');await call('test')}
+  catch(e){toast('Could not enable: '+e.message)}busy(0);render()}
+async function offNotif(){busy(1);try{await call('device',{device:LS('ptok'),on:0})}catch(e){}LS('push',0);busy(0);render();toast('Phone notifications off')}
+async function testPush(){busy(1);try{const r=await call('test');toast(r.sent?'Test sent – check your phone':'No device registered. Turn on again.')}catch(e){toast(e.message)}busy(0)}
+async function refreshTok(){try{if(canPush()&&LS('push')&&Notification.permission=='granted'){const t=await fcmToken();if(t!=LS('ptok')){await call('device',{device:t,on:1});LS('ptok',t)}}}catch(e){}}
+const pushUI=()=>window.Notification&&LS('push')&&Notification.permission=='granted'
+ ?`<p class=sub style="margin-top:12px">🔔 Phone notifications are <b>on</b> for this device</p><div class=row><button class="btn ghost" onclick="testPush()">Send test</button><button class="btn red" onclick="offNotif()">Turn off</button></div>`
+ :`<div class=row><button class=btn onclick="askNotif()">🔔 Enable phone notifications</button></div><p class=sub style="margin-top:8px">iPhone: add CardPay to your Home Screen first, then enable.</p>`;
+async function notify(){ /* in-app fallback only when push isn't set up */
+  if(LS('push')||!window.Notification||Notification.permission!='granted')return;
+  const rd=LS('rd')||3,key='sent'+iso(today()),sent=LS(key)||[],reg=await navigator.serviceWorker.ready;
+  cards.forEach(c=>{const s=status(c);if(!s.paid&&s.days<=rd&&!sent.includes(c.id)){reg.showNotification('💳 '+c.name+' payment '+(s.days?'due in '+s.days+' day(s)':'due today'),{body:'Due '+fd(s.nd),icon:'icon-192.png',tag:c.id});sent.push(c.id)}});LS(key,sent)}
+
+/* ---------- Exports ---------- */
+const yrData=()=>{const y=$('#yr').value,nm=id=>cards.find(c=>c.id==id)?.name||'Deleted card';
+  const P=pays.filter(p=>p.date.startsWith(y)).sort((a,b)=>a.date.localeCompare(b.date));
+  const tot={};P.forEach(p=>tot[nm(p.card)]=(tot[nm(p.card)]||0)+p.amount);return{y,P,tot,nm}};
+function exXlsx(){const{y,P,tot,nm}=yrData(),wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(P.map(p=>({Date:p.date,Card:nm(p.card),Amount:p.amount,Currency:cur(),Note:p.note}))),'Payments '+y);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.entries(tot).map(([k,v])=>({Card:k,'Total paid':v}))),'Summary');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cards.map(c=>({Card:c.name,'Last 4':c.last4,'Due day':c.due,Limit:c.limit}))),'Cards');
+  XLSX.writeFile(wb,`CardPay_${y}.xlsx`)}
+function exPdf(){const{y,P,tot,nm}=yrData(),doc=new jspdf.jsPDF(),n=v=>cur()+' '+(+v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  doc.setFontSize(18);doc.text('Credit Card Payment Report – '+y,14,18);doc.setFontSize(10);doc.setTextColor(110);doc.text(`${user?.name||''} · ${user?.email||''} · Generated ${fd(new Date())}`,14,25);
+  doc.autoTable({startY:32,head:[['Card','Total paid']],body:Object.entries(tot).map(([k,v])=>[k,n(v)]).concat([['TOTAL',n(Object.values(tot).reduce((a,b)=>a+b,0))]]),headStyles:{fillColor:[79,70,229]},didParseCell:d=>{if(d.row.index==Object.keys(tot).length)d.cell.styles.fontStyle='bold'}});
+  doc.autoTable({startY:doc.lastAutoTable.finalY+10,head:[['Date','Card','Amount','Note']],body:P.map(p=>[p.date,nm(p.card),n(p.amount),p.note]),headStyles:{fillColor:[79,70,229]}});
+  doc.save(`CardPay_${y}.pdf`)}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?cfg='+encodeURIComponent(JSON.stringify(FB)));
+</script></body></html>
