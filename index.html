@@ -165,6 +165,23 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .ct{font-size:12px;font-weight:600;background:rgba(255,255,255,.2);border-radius:99px;padding:3px 10px}
 .cc.cl{filter:saturate(.35)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- responsive: phone, tablet, laptop ---- */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));column-gap:16px}
+@media(hover:hover){.btn:hover{filter:brightness(1.1)}.tap:hover{border-color:var(--pb)}nav button:hover{color:var(--pr)}.ib:hover{background:var(--ln)}}
+@media(min-width:620px){#app{max-width:780px}.fab{right:max(18px,calc((100vw - 780px)/2 + 18px))}.stats{grid-template-columns:repeat(4,1fr)}.hn{font-size:26px}}
+@media(min-width:960px){
+ #app{max-width:1120px;padding:32px 24px 48px 238px}
+ nav{left:max(24px,calc((100vw - 1120px)/2 + 24px));top:32px;bottom:auto;transform:none;width:190px;flex-direction:column;justify-content:flex-start;gap:4px;padding:10px;border-radius:22px}
+ nav button{flex:none;max-width:none;width:100%;flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 12px;border-radius:14px;font-size:14px}
+ nav .p{width:auto;height:auto;background:none!important}nav .on{background:var(--soft)}
+ .fab{right:max(24px,calc((100vw - 1120px)/2 + 24px));bottom:32px}
+ #toast{bottom:28px}
+ #m{align-items:center}.sheet{max-width:520px;border-radius:24px;max-height:88vh}
+ .cgrid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:20px}
+ .lg{flex-direction:row}.lgt{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px}
+ .lgp{flex:none;width:480px;max-width:none;margin:0;border-radius:0;display:flex;flex-direction:column;justify-content:center;padding:48px}
+}
 </style></head><body>
 <div id="app"></div><div id="m" onclick="if(event.target.id=='m')closeM()"></div><div id="load" role="status">Syncing</div><div id="toast" role="status"></div>
 <script>
@@ -301,8 +318,8 @@ function homeView(st,ym){
 function cardsView(){
   const act=cards.filter(c=>!c.closed),old=cards.filter(c=>c.closed);
   if(!cards.length)return empty('card','No cards yet','Add a card, including old ones, to start tracking spends and payments.',`<button class="btn" onclick="cardForm()">${ic('plus',18)}Add card</button>`);
-  return act.map(c=>`<div class="cw"><div class="tap" role="button" tabindex="0" onclick="openCard('${c.id}')" onkeydown="if(event.key=='Enter')openCard('${c.id}')">${cardArt(c)}</div>
-  <div class="acts"><button class="btn sm" onclick="spendForm('${c.id}')">${ic('arrowUp',16)}Add spend</button><button class="btn sm ghost" onclick="payForm('${c.id}')">${ic('arrowDown',16)}Record payment</button></div></div>`).join('')
+  return '<div class="cgrid">'+act.map(c=>`<div class="cw"><div class="tap" role="button" tabindex="0" onclick="openCard('${c.id}')" onkeydown="if(event.key=='Enter')openCard('${c.id}')">${cardArt(c)}</div>
+  <div class="acts"><button class="btn sm" onclick="spendForm('${c.id}')">${ic('arrowUp',16)}Add spend</button><button class="btn sm ghost" onclick="payForm('${c.id}')">${ic('arrowDown',16)}Record payment</button></div></div>`).join('')+'</div>'
   +(old.length?`<h2>Closed cards</h2>`+old.map(c=>{const o=owed(c);return`<div class="item tap" onclick="openCard('${c.id}')">${sw(c)}<div class="grow"><b>${esc(c.name)}</b><small>•••• ${esc(c.last4)}</small></div>${o!=0?`<span class="amt">${owedTxt(o)}</span>`:''}</div>`}).join(''):'')
   +`<button class="btn fab" onclick="cardForm()" aria-label="Add card">${ic('plus',26)}</button>`}
 function entryRow(e){const s=e.t=='s',ac=acName(e);
